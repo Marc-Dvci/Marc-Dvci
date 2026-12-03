@@ -31,7 +31,7 @@ PROJECTS = [
     ("Titra", "Titra", "health", ["systems"], None),
     ("Threshold", "Threshold", "health", ["agents"], None),
     ("Tail-Risk", "Tail Risk", "health", ["agents"], None),
-    ("Mantel", "Mantel", "health", ["consumer"], None),
+    ("Mantel", "Mantel", "health", ["consumer"], "1st place, Fire TV track · Amazon Developer Hackathon"),
     ("Encore", "Encore", "health", ["agents"], None),
 
     ("SafeTriageNet", "SafeTriageNet", "ml", ["health"], None),

@@ -13,6 +13,7 @@ from projects import CLUSTERS
 
 # result, participants (when known), project, competition, domain key (see projects.CLUSTERS)
 RESULTS = [
+    ("1st place, Fire TV track", "35k participants", "Mantel", "Amazon Developer Hackathon", "health"),
     ("3rd place", "850+ teams", "FieldScreen AI", "Google MedGemma Impact Challenge", "health"),
     ("Winner, EdgeAgent track", "8k participants", "LUMEN", "Global AI Hackathon with Qwen Cloud", "health"),
     ("1st place", "216 projects", "Footlight", "Learn AR with SPECS · Snap × Devpost", "consumer"),

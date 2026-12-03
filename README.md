@@ -23,6 +23,7 @@ in AI competitions.
 
 | Result | Competition | Project |
 |---|---|---|
+| **1st place**, Fire TV track | Amazon Developer Hackathon | [Mantel](https://github.com/Marc-Dvci/Mantel) · [demo](https://youtu.be/DVv6DFgwLCk) |
 | **3rd place** | Google MedGemma Impact Challenge 2026 | [FieldScreen AI](https://github.com/Marc-Dvci/FieldScreen_AI) · [writeup](https://www.kaggle.com/competitions/med-gemma-impact-challenge/writeups/fieldscreen-ai) · [Google blog](https://blog.google/innovation-and-ai/technology/health/med-gemma-impact-challenge/) |
 | **Winner**, EdgeAgent track | Global AI Hackathon with Qwen Cloud (Alibaba) | [LUMEN](https://github.com/Marc-Dvci/LUMEN) · [demo](https://youtu.be/h8hPsUjZMuU) |
 | **1st place** | Learn AR with SPECS (Snap × Devpost) | [Footlight](https://github.com/Marc-Dvci/Footlight) · [demo](https://www.youtube.com/watch?v=wvMXEe9thIY) |
@@ -133,7 +134,7 @@ flowchart LR
   p26["Titra<i>Open oxygen control for preterm babies on low-cost CPAP, built on QNX 8.0: each cot goes to a defined safe state when a sensor, a cable or its own software fails.</i>"]:::pl
   p27["Threshold<i>One web page where several independent care organisations answer a person's agent at the same time, and compose one plan between them.</i>"]:::pr
   p28["Tail Risk<i>Commercial-air viability for time-critical organ transport.</i>"]:::pr
-  p29["Mantel<i>Fire TV app that turns the living-room TV into a patient memory for a person living with dementia.</i>"]:::pl
+  p29["Mantel<i><b>1st place, Fire TV track · Amazon Developer Hackathon</b>Fire TV app that turns the living-room TV into a patient memory for a person living with dementia.</i>"]:::wl
   p30["Encore<i>A taste agent for care-home activity coordinators, built on Qloo: the culture of each resident's youth, one-to-one sessions and a lounge film that leaves nobody out.</i>"]:::pr
   p31["SafeTriageNet<i>Safety-aware emergency triage with asymmetric clinical cost (Kaggle Triagegeist)</i>"]:::pl
   p32["SPECTRA<i>Synthetic Patient Engine for Cohort Transport, Reconstruction and Audit</i>"]:::pr
