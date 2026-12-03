@@ -17,7 +17,9 @@ Rules learnt on github.com:
 - a CSS 3D transform makes Chrome draw the board as a texture, which blurs the text;
 - GitHub sets the svg height to the viewBox height: a viewBox wider than the column leaves
   empty space under the drawing, and its zoom buttons then zoom toward that space;
-- keep the block under Mermaid's 50,000-character limit.
+- keep the block under Mermaid's 50,000-character limit;
+- labels measure 0x0, so Mermaid writes width="0" height="0" on every foreignObject, and
+  Firefox draws nothing for a zero-size foreignObject: CSS gives each one 1px.
 """
 import math, sys, json, random
 from pathlib import Path
@@ -328,7 +330,7 @@ def mermaid():
 .nodes a{{transform:none!important}}
 .nodes{{animation:intro 1.4s {EASE} backwards}}
 @keyframes intro{{from{{opacity:0;filter:blur(6px)}}to{{opacity:1;filter:blur(0)}}}}
-.node foreignObject{{overflow:visible}}
+.node foreignObject{{overflow:visible;width:1px;height:1px}}
 .node foreignObject div{{position:relative;overflow:visible!important;translate:var(--ox,0px) var(--oy,0px)}}
 .node rect,.node polygon,.node circle{{fill:none!important;stroke:none!important}}
 .node div::before,.node div::after{{content:counter(x);color:transparent;font-size:0;position:absolute;left:50%;top:50%;pointer-events:none}}
