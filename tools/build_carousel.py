@@ -24,6 +24,7 @@ RESULTS = [
     ("Finalist, 1 of 5", None, "OrbitE", "TII OrbitSight Challenge", "ml"),
     ("Finalist, 1 of 6", None, "IP Value Framework", "European Patent Office CodeFest", "controls"),
     ("2nd place, Pro", None, "Python and C++", "Euro-Information Concours de Code", "systems"),
+    ("2nd place", "293 projects", "Lockstep", "NEAR Hackathon · Social Money track", "chain"),
     ("Honorable mention", None, "Vitrify", "Tesseract Hackathon", "science"),
 ]
 W, H = 880, 306

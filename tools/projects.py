@@ -70,7 +70,7 @@ PROJECTS = [
 
     ("Coffer", "Coffer", "chain", [], None),
     ("lifo", "LIFO", "chain", [], None),
-    ("lockstep", "Lockstep", "chain", [], None),
+    ("lockstep", "Lockstep", "chain", [], "2nd place, Social Money track · NEAR Hackathon"),
     ("Keystone", "Keystone", "chain", ["agents"], None),
     ("KEEL", "KEEL", "chain", ["controls"], None),
     ("Legwork", "Legwork", "chain", [], None),

@@ -34,6 +34,7 @@ in AI competitions.
 | **2nd place**, Grafana track | Agentic Cinema Hackathon | [Raccord](https://github.com/Marc-Dvci/Raccord) |
 | **4th place** | SLASH: Suspicious Value Transfers in Poker | Coordination detector |
 | **Finalist**, 1 of 5 | TII OrbitSight Challenge | [OrbitE](https://github.com/Marc-Dvci/orbite-orbitsight) |
+| **2nd place**, Social Money track | NEAR Hackathon | [Lockstep](https://github.com/Marc-Dvci/lockstep) · [demo](https://youtu.be/Fvwn0QpIKu0) |
 | **Honorable mention** | Tesseract Hackathon 2026 | [Vitrify](https://github.com/Marc-Dvci/Vitrify) |
 
 </details>
@@ -124,7 +125,7 @@ flowchart LR
   p16["Are You Normal?<i>A daily Reddit game that puts you, your subreddit and a real published survey on the same chart.</i>"]:::pr
   p17["Coffer<i>Coffer is a Nimiq Pay Mini App that turns the USDT in the wallet into gold, euros or bitcoin held at the user's own address, with two signatures and no POL.</i>"]:::pl
   p18["LIFO<i>A memecoin on NEAR whose reserve pays the newest buyers first in a crash, so the earliest holders, not the latest, wait at the back of the line.</i>"]:::pl
-  p19["Lockstep<i>Community DAOs pledge to a shared plan, and money moves only when the whole plan is funded.</i>"]:::pl
+  p19["Lockstep<i><b>2nd place, Social Money track · NEAR Hackathon</b>Community DAOs pledge to a shared plan, and money moves only when the whole plan is funded.</i>"]:::wl
   p20["Legwork<i>Paid, verified real-world missions on Solana Mobile.</i>"]:::pr
   p21["FieldScreen AI<i><b>3rd of 850+ teams · Google MedGemma Impact Challenge</b>Offline TB screening for community health workers: MedGemma chest X-ray, cough audio, voice intake, 15 languages.</i>"]:::wl
   p22["LUMEN<i><b>Winner, EdgeAgent track · Global AI Hackathon with Qwen Cloud</b>Neonatal danger-sign screening for community health workers.</i>"]:::wl
