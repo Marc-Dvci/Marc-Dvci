@@ -12,11 +12,11 @@ CLUSTERS = {
     "chain":    ("Blockchain & payments", "#34d399"),
 }
 
-# hub positions on the board (plane units): related domains sit next to each other
+# hub positions, as shares of the board's width and height: related domains sit next to each other
 HUBS = {
-    "science": (-700, -470), "ml": (-90, -610), "controls": (720, -470),
-    "systems": (-760, 70), "health": (0, 40), "agents": (760, 70),
-    "consumer": (40, 610), "chain": (760, 540),
+    "science": (.225, .17), "ml": (.465, .085), "controls": (.735, .155),
+    "systems": (.185, .52), "health": (.465, .455), "agents": (.78, .485),
+    "consumer": (.385, .855), "chain": (.735, .81),
 }
 
 # repo, display name, main domain, other domains it belongs to, result (winners only)
@@ -33,13 +33,15 @@ PROJECTS = [
     ("Tail-Risk", "Tail Risk", "health", ["agents"], None),
     ("Mantel", "Mantel", "health", ["consumer"], "1st place, Fire TV track · Amazon Developer Hackathon"),
     ("Encore", "Encore", "health", ["agents"], None),
+    ("in-my-hand", "In My Hand", "health", ["consumer"], None),
 
     ("SafeTriageNet", "SafeTriageNet", "ml", ["health"], None),
     ("SPECTRA-prelim", "SPECTRA", "ml", ["health"], None),
-    ("FREUID", "FREUID", "ml", ["controls"], None),
     ("Breathing-Room", "Breathing Room", "ml", ["systems"], None),
     ("orbite-orbitsight", "OrbitE", "ml", ["science", "systems"], "Finalist, 1 of 5 · TII OrbitSight Challenge"),
     ("Reality-Diff", "Reality Diff", "ml", ["consumer"], None),
+    ("grass-ahead", "Grass Ahead", "ml", ["science"], None),
+    ("outfield", "Outfield", "ml", ["science"], None),
 
     ("night-audit", "Night Audit", "controls", [], None),
     ("four-hours", "Four Hours", "controls", [], None),
@@ -54,10 +56,10 @@ PROJECTS = [
     ("praxis-datahub", "Praxis", "controls", ["agents"], None),
     ("Gitlab-2026-project", "Erasure Desk", "controls", ["agents"], None),
     ("Mental-Model-Drift", "Mental Model Drift", "controls", ["agents"], None),
+    ("the-pit", "The Pit", "controls", [], None),
 
     ("On-the-Line", "On the Line", "agents", [], "2nd place · AWS Agents for Humans"),
     ("Raccord", "Raccord", "agents", ["controls"], "2nd place · Agentic Cinema"),
-    ("awesome-phone-call-agents", "Phone-call agents", "agents", [], None),
     ("readback", "Readback", "agents", [], "3rd place · Fireworks Ultra-fast Buildathon"),
     ("Callibrate", "Callibrate", "agents", ["controls"], None),
     ("Circa", "CIRCA", "agents", ["consumer"], None),
@@ -68,6 +70,12 @@ PROJECTS = [
     ("Live-deal-negociation-Autopilot", "Deal Room", "agents", [], None),
     ("ChalkTrace", "ChalkTrace", "agents", ["consumer"], None),
     ("All-Access", "All-Access", "agents", ["controls"], None),
+    ("rejoined", "Rejoined", "agents", ["consumer"], None),
+    ("taught-elsewhere", "Taught Elsewhere", "agents", ["consumer"], None),
+    ("brushfire", "Brushfire", "agents", ["consumer"], None),
+    ("blender-lang", "Blender Lang", "agents", [], None),
+    ("plain-screens", "Plain Screens", "agents", ["health"], None),
+    ("In-Your-Words", "In Your Words", "agents", ["controls"], None),
 
     ("Coffer", "Coffer", "chain", [], None),
     ("lifo", "LIFO", "chain", [], None),
@@ -75,10 +83,12 @@ PROJECTS = [
     ("Keystone", "Keystone", "chain", ["agents"], None),
     ("KEEL", "KEEL", "chain", ["controls"], None),
     ("Legwork", "Legwork", "chain", [], None),
-    ("BridgeSafe", "BridgeSafe", "chain", ["controls"], None),
     ("covered", "Covered", "chain", ["consumer"], "Best Use of Bryntum · PayPal AI Hackathon"),
     ("Criee", "Criée", "chain", ["consumer"], None),
     ("BACKSTOP", "BACKSTOP", "chain", ["ml"], None),
+    ("amnesia", "Amnesia", "chain", ["controls"], None),
+    ("gatefold", "Gatefold", "chain", ["consumer"], None),
+    ("tidal-runway", "Tidal Runway", "chain", [], None),
 
     ("right-hand-rule-g1", "Right-Hand Rule", "systems", [], None),
     ("RallyForge", "RallyForge", "systems", ["ml"], None),
@@ -86,6 +96,10 @@ PROJECTS = [
     ("fastpath64", "fastpath64", "systems", ["ml"], None),
     ("decimal-rs", "decimal-rs", "systems", [], None),
     ("SASH", "SASH", "systems", ["consumer"], None),
+    ("Patchbay", "Patchbay", "systems", [], None),
+    ("rmw_qnx", "rmw_qnx", "systems", [], None),
+    ("Double-Take", "Double Take", "systems", [], None),
+    ("Four-Eyes", "Four Eyes", "systems", ["controls"], None),
 
     ("Hodgkin-s-Razor", "Hodgkin's Razor", "science", ["health", "ml"], "3rd place · AI4S Open Innovation"),
     ("Vitrify", "Vitrify", "science", ["health"], "Honorable mention · Tesseract Hackathon"),
@@ -93,6 +107,7 @@ PROJECTS = [
     ("goodbias", "Good Bias", "science", ["consumer"], None),
     ("runsafe", "RUNSAFE", "science", ["consumer"], None),
     ("reprise", "REPRISE", "science", [], None),
+    ("offing-atlantic", "Offing", "science", [], None),
 
     ("are-you-normal", "Are You Normal?", "consumer", [], None),
     ("proof-of-loss", "Proof of Loss", "consumer", ["controls"], None),
@@ -100,6 +115,11 @@ PROJECTS = [
     ("Understudy", "Understudy", "consumer", ["health"], None),
     ("Footlight", "Footlight", "consumer", ["health"], "1st place · Learn AR with SPECS"),
     ("Recall-Me-Maybe", "Recall Me Maybe", "consumer", ["controls"], None),
+    ("dry-run", "Dry Run", "consumer", ["health"], None),
+    ("burn-order", "Burn Order", "consumer", ["ml"], None),
+    ("could-be-b", "Could Be B", "consumer", ["ml"], None),
+    ("eye-level", "Eye Level", "consumer", [], None),
+    ("danse-macabre", "Danse Macabre", "consumer", ["ml"], None),
 ]
 
 # Profile captions that replace a repo's GitHub description in the network (the repos stay untouched).
@@ -107,7 +127,6 @@ CAPTIONS = {
     "readback": "Opens the files your software forgot: an agent writes a reader and keeps it only when the values match what you can still see.",
     "Gitlab-2026-project": "Erases one customer's data across records, invoices, files and logs, one approved store at a time.",
     "LUMEN-Mobile": "LUMEN on Android: neonatal danger-sign screening on a health worker's phone, on Qwen Cloud when online and an on-device model when not.",
-    "FREUID": "Fraud detection on identity-document images for the FREUID Challenge 2026 (IJCAI-ECAI, Microblink Fraud Lab).",
     "Reality-Diff": "Reconstructs the rooms, objects and vehicles recurring across a photo library as state over time, and answers what changed with the source photos attached.",
     "Lore": "A permission and lineage control plane for documentary and archival media: every derivative clip maps back to its source and its live consent, on ClickHouse.",
     "ChalkTrace": "A course studio that turns imported course material into adaptive lessons, each one traceable to the source it came from.",
@@ -120,4 +139,27 @@ CAPTIONS = {
     "Understudy": "Mixed-reality mirror therapy on your own table: the strong hand drives a mirrored hand, and assistance changes finger by finger as movement recovers.",
     "Titra": "Open oxygen control for preterm babies on low-cost CPAP, built on QNX 8.0: each cot goes to a defined safe state when a sensor, a cable or its own software fails.",
     "proof-of-loss": "Turns the photos, receipts and camera events on a UGREEN AI NAS into an insurer-ready claim file after a burglary, flood or fire, with a SHA-256 hash for every exhibit.",
+    "grass-ahead": "Season-ahead grass forecast for Prairie pasture, with a herd planner for ranchers.",
+    "outfield": "Where farming stopped in the Sahel, village by village, every season, measured from Sentinel-2.",
+    "the-pit": "A play-money prediction market inside Jira: the team bets on its own work, so doubts show before Jira flags them.",
+    "rejoined": "Puts paintings that were sawn apart back together, and shows the pieces side by side at true scale.",
+    "taught-elsewhere": "Shows history teachers what the schoolbooks of eight countries told children about the same event, on the scanned pages.",
+    "brushfire": "AI answers painted in Microsoft Paint with its own tools, and the painted sliders and buttons work.",
+    "blender-lang": "AI answers stream into Blender's sidebar as native panels that edit the scene.",
+    "plain-screens": "Any letter turned into simple screens with pictures, for people who find reading hard.",
+    "In-Your-Words": "A witness interview that can only ask about what you said.",
+    "in-my-hand": "New cards in a person's own handwriting after Parkinson's, a tremor or a stroke has changed it.",
+    "amnesia": "A Privacy Pools v2 wallet that sends every request through the Nym mixnet, so no service can link a deposit to its payment.",
+    "gatefold": "Songs pressed as chips: a chiptune studio where every instrument and every song is a circuit on X Layer.",
+    "tidal-runway": "Dollar payroll for teams that hold SOL, hedged with a bounded short and approved with one vote per payday.",
+    "Patchbay": "Virtio I2C and SPI drivers for QNX 8.0 with simulated sensor chips, so QNX's own sensor samples run in a VM with no board.",
+    "rmw_qnx": "A ROS 2 middleware on QNX 8.0 message passing: a high-priority node stays high-priority when it calls a low-priority one.",
+    "Double-Take": "Helps QNX developers reproduce a service crash that makes one successful order dispense twice.",
+    "Four-Eyes": "Kernel-enforced limits for in-car AI agents: a door, window or trunk moves only if a deterministic gate allows it.",
+    "offing-atlantic": "Tests a high-seas protected area against the moving ocean: what it holds, where its young drift, what remains in 2050.",
+    "dry-run": "Measures the room around you and drives a full-size wheelchair through it before the real one arrives.",
+    "burn-order": "Live draft planning for League of Legends coaches: change the game plan mid-draft, and the next pick changes with it.",
+    "could-be-b": "VALORANT scouting on the next opponent's real rounds: the coach sees what repeats, the players train on what doesn't.",
+    "eye-level": "A Spectacles Lens that teaches beginner sketchers perspective on the street they are drawing.",
+    "danse-macabre": "Turns a dance into a Labanotation score, plays it back on a skeleton and reads it aloud for blind and low-vision dancers.",
 }

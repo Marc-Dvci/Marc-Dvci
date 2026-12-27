@@ -2,7 +2,9 @@
 
 Eight domain hubs sit on a board, placed so related domains are neighbours. Each project
 sits next to its main domain, or between domains when it belongs to several, and a
-curved connector runs to every domain it belongs to, in that domain's colour.
+curved connector runs to every domain it belongs to, in that domain's colour. Each one
+takes the free spot that suits it best, so no label touches another; when the board is
+full the build stops and asks for a larger HEIGHT.
 The board is tilted in perspective, and the projection is computed here: the browser
 draws a flat picture, so text keeps its sharp antialiasing at every zoom level.
 The board is drawn 1:1 for GitHub's 846 px README column.
@@ -17,18 +19,27 @@ Rules learnt on github.com:
 - a CSS 3D transform makes Chrome draw the board as a texture, which blurs the text;
 - GitHub sets the svg height to the viewBox height: a viewBox wider than the column leaves
   empty space under the drawing, and its zoom buttons then zoom toward that space;
-- keep the block under Mermaid's 50,000-character limit;
+- Mermaid's 50,000-character limit is applied after the init directive is removed, so the CSS is
+  free: only the diagram code counts (see diagram_code), about 240 characters a project;
 - labels measure 0x0, so Mermaid writes width="0" height="0" on every foreignObject, and
   Firefox draws nothing for a zero-size foreignObject: CSS gives each one 1px.
 """
-import math, sys, json, random
+import math, sys, json, random, re
 from pathlib import Path
+
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from projects import CLUSTERS, HUBS, PROJECTS, CAPTIONS
 
 GH = "https://github.com/Marc-Dvci/"
 COLUMN = 846                       # width of the README column on the profile page
+HEIGHT = 820                       # height of the board; raise it when the projects run out of room
+STEP = 5                           # grid the projects are placed on
+NEAREST = 4000                     # spots tried for each project, cheapest first
+SPREAD = (.28, 30)                 # projects with the same domains: along the way (share of it) and sideways (pixels)
+RING = 72                          # how far a project sits from its only domain
+MAIN = 2                           # pull of the main domain against 1 for each other one
 PAD = 48                           # GitHub's flowchart diagramPadding around the measured box
 EDGE = 14                          # breathing room between the outermost label and the frame
 TILT = 38
@@ -43,6 +54,7 @@ ZOOM = (.55, 3)                    # Shift + wheel zooms the map between these s
 CELLS = (16, 12)                   # hover grid that moves the zoom centre to the pointer
 GLIDE = "1.1s cubic-bezier(.22,.61,.36,1)"   # how the view follows the pointer while zoomed
 BUTTONS = (124, 120)               # GitHub's zoom and pan buttons cover this much of the bottom right
+TOOLS = (92, 48)                   # and its two buttons this much of the top right
 INK = "#e6edf3"
 BG = "#0b0f17"
 GOLD = "#fcd34d"
@@ -73,122 +85,131 @@ def hub_tag(label, k):
     return len(label) * f * 0.8 + 14, f * 1.5
 
 
-def project(x, y):
-    """Board point -> screen point and its depth scale k (k > 1 in front, k < 1 at the back)."""
-    k = DIST / (DIST - y * SIN)
-    return x * k, y * COS * k, k
+def depth_at(y):
+    """Depth scale k of the tilted board at screen height y (k > 1 in front, k < 1 at the back)."""
+    b = y * DIST / (DIST * COS + y * SIN)
+    return DIST / (DIST - b * SIN)
 
 
-def layout(sx, sy, avoid=None, seed=11):
-    """avoid: (x, y) corner of the zone GitHub's zoom buttons cover, at the bottom right."""
+def arc_points(x, y, tx, ty, bulge, flip):
+    """Points of the connector drawn by arc(): half an ellipse standing on the line to the hub."""
+    u = np.linspace(.08, .92, 16)
+    h = bulge * math.hypot(tx - x, ty - y) * 2 * np.sqrt(u * (1 - u)) * (-1 if flip else 1)
+    a = math.atan2(ty - y, tx - x)
+    return x + (tx - x) * u + h * math.sin(a), y + (ty - y) * u - h * math.cos(a)
+
+
+def layout(seed=1, rounds=7):
+    """Place every project on a board of COLUMN x HEIGHT pixels.
+
+    A project that belongs to several domains is drawn between them, nearer its main one; the
+    others fan out around their domain, away from the middle of the board. Each takes the
+    cheapest free spot of the whole board in turn, and nothing may touch another label, a
+    domain name or GitHub's buttons. Returns the layout and its total cost.
+    """
     rnd = random.Random(seed)
-    yc = (min(v[1] for v in HUBS.values()) + max(v[1] for v in HUBS.values())) / 2
-    board = {k: (x * sx, (y - yc) * sy) for k, (x, y) in HUBS.items()}
-    plane, meta = {}, {}
-    singles = {k: [p for p in PROJECTS if p[2] == k and not p[3]] for k in CLUSTERS}
-    for k, members in singles.items():
-        hx, hy = board[k]
-        n = len(members)
-        base = rnd.uniform(0, math.pi)
-        for j, p in enumerate(members):
-            a = base + 2 * math.pi * j / max(n, 1)
-            r = 62 + 18 * (j % 2)
-            plane[p[0]] = (hx + r * math.cos(a), hy + r * math.sin(a) * 1.15)
-    for repo, name, k, others, result in PROJECTS:
-        meta[repo] = dict(name=name, k=k, others=others, win=result is not None, result=result)
-        if others:
-            ks = [k, k, k] + others         # the main domain pulls three times as hard
-            ax = sum(board[q][0] for q in ks) / len(ks)
-            ay = sum(board[q][1] for q in ks) / len(ks)
-            plane[repo] = (ax + rnd.uniform(-22, 22), ay + rnd.uniform(-26, 26))
+    W = COLUMN - .75
+    x0, x1, y0, y1 = frame = -W / 2, W / 2, -HEIGHT / 2, HEIGHT / 2
+    hubs = {k: (x0 + u * W, y0 + v * HEIGHT, depth_at(y0 + v * HEIGHT)) for k, (u, v) in HUBS.items()}
+    meta = {r: dict(name=n, k=k, others=o, win=w is not None, result=w) for r, n, k, o, w in PROJECTS}
 
-    hubs = {k: project(*board[k]) for k in CLUSTERS}
-    pos, depth = {}, {}
-    for r, (x, y) in plane.items():
-        X, Y, k = project(x, y)
-        pos[r], depth[r] = [X, Y], k
-    anchor = {r: list(v) for r, v in pos.items()}
-    font = {r: FONT * depth[r] ** GAMMA for r in pos}
+    ax, ay = np.arange(x0 + EDGE, x1 - EDGE, STEP), np.arange(y0 + EDGE, y1 - EDGE, STEP)
+    gx, gy = (g.ravel() for g in np.meshgrid(ax, ay))
+    gk = depth_at(gy)
+    gf = FONT * gk ** GAMMA
 
-    def box(r):
-        x, y = pos[r]
-        w = label_w(meta[r]["name"], meta[r]["win"], font[r])
-        left = x < hubs[meta[r]["k"]][0]
-        return ((x - w, x + 6) if left else (x - 6, x + w)), y
-
-    def under_buttons(r):
-        """How far the label must move left, or up, to clear the button zone (0, 0 if clear)."""
-        if not avoid:
-            return 0, 0
-        (a0, a1), ay = box(r)
-        ox, oy = a1 - avoid[0] + 4, ay + font[r] * 0.7 - avoid[1]
-        return (ox, oy) if ox > 0 and oy > 0 else (0, 0)
-
-    keys = list(pos)
-    for r in keys:                       # anchors start clear of the buttons
-        ox, oy = under_buttons(r)
-        if ox or oy:
-            if ox < oy:
-                pos[r][0] -= ox; anchor[r][0] -= ox
-            else:
-                pos[r][1] -= oy; anchor[r][1] -= oy
-    for _ in range(800):
-        moved = False
-        for i, a in enumerate(keys):
-            ox, oy = under_buttons(a)
-            if ox or oy:
-                moved = True
-                if ox < oy:
-                    pos[a][0] -= ox + .5
-                else:
-                    pos[a][1] -= oy + .5
-            (a0, a1), ay = box(a)
-            for b in keys[i + 1:]:
-                (b0, b1), by = box(b)
-                ox = min(a1, b1) - max(a0, b0) + 6
-                oy = (font[a] + font[b]) * 0.68 + 3 - abs(ay - by)
-                if ox > 0 and oy > 0:
-                    moved = True
-                    if oy < ox:
-                        d = 1 if pos[a][1] >= pos[b][1] else -1
-                        pos[a][1] += d * (oy / 2 + .5); pos[b][1] -= d * (oy / 2 + .5)
-                    else:
-                        d = 1 if (a0 + a1) >= (b0 + b1) else -1
-                        pos[a][0] += d * (ox / 2 + .5); pos[b][0] -= d * (ox / 2 + .5)
-            # keep clear of the domain names and their glowing cores
-            for k in CLUSTERS:
-                hx, hy, hk = hubs[k]
-                hw, hh = hub_tag(CLUSTERS[k][0], hk)
-                ty = hy - HUB_LIFT * hk
-                for cx, cy, w2, h2 in ((hx, ty, hw / 2, hh / 2), (hx, hy, 12 * hk, 12 * hk)):
-                    ox = min(a1, cx + w2) - max(a0, cx - w2) + 4
-                    oy = (h2 + font[a] * 0.7) - abs(ay - cy)
-                    if ox > 0 and oy > 0:
-                        moved = True
-                        pos[a][1] += (1 if pos[a][1] >= cy else -1) * (oy + .5)
-        # stay near the anchor (between its domains, or on its domain's ring)
-        for a in keys:
-            dx, dy = pos[a][0] - anchor[a][0], pos[a][1] - anchor[a][1]
-            d = math.hypot(dx, dy)
-            if d > 58:
-                pos[a] = [anchor[a][0] + dx * 58 / d, anchor[a][1] + dy * 58 / d]
-        if not moved:
-            break
-    return pos, meta, hubs, depth, font
-
-
-def extent(pos, meta, hubs, font):
-    xs, ys = [], []
-    for r, (x, y) in pos.items():
-        w = label_w(meta[r]["name"], meta[r]["win"], font[r])
-        left = x < hubs[meta[r]["k"]][0]
-        xs += [x - w if left else x - 8, x + 8 if left else x + w]
-        ys += [y - font[r], y + font[r]]
+    taken = [(x1 - BUTTONS[0] - 4, x1, y1 - BUTTONS[1] - 4, y1), (x1 - TOOLS[0], x1, y0, y0 + TOOLS[1])]
     for k, (hx, hy, hk) in hubs.items():
         hw, hh = hub_tag(CLUSTERS[k][0], hk)
-        xs += [hx - hw / 2, hx + hw / 2]
-        ys += [hy - HUB_LIFT * hk - hh, hy + 24 * hk]
-    return min(xs) - EDGE, max(xs) + EDGE, min(ys) - EDGE, max(ys) + EDGE
+        ty = hy - HUB_LIFT * hk
+        taken += [(hx - hw / 2 - 6, hx + hw / 2 + 6, ty - hh / 2 - 3, ty + hh / 2 + 3),
+                  (hx - 17 * hk, hx + 17 * hk, hy - 17 * hk, hy + 17 * hk)]
+
+    spots = {}
+    for r, m in meta.items():
+        hx, hy, _ = hubs[m["k"]]
+        w = label_w(m["name"], m["win"], gf)
+        left = gx < hx
+        box = np.stack([np.where(left, gx - w, gx - 8), np.where(left, gx + 8, gx + w), gy - gf * .7, gy + gf * .7])
+        ok = (box[0] > x0 + 6) & (box[1] < x1 - 6)
+        for a0, a1, b0, b1 in taken:
+            ok &= ~((box[0] < a1) & (box[1] > a0) & (box[2] < b1) & (box[3] > b0))
+        if m["others"]:                       # between its domains
+            n = len(m["others"])
+            same = [q for q, v in meta.items() if v["k"] == m["k"] and v["others"] == m["others"]]
+            i = same.index(r) - (len(same) - 1) / 2
+            ex, ey = (sum(hubs[o][a] for o in m["others"]) / n for a in (0, 1))
+            share = n / (MAIN + n) + SPREAD[0] * i / len(same)
+            aside = SPREAD[1] * (-1 if same.index(r) % 2 else 1) * (len(same) > 1) / math.dist((hx, hy), (ex, ey))
+            cx, cy = hx + (ex - hx) * share - (ey - hy) * aside, hy + (ey - hy) * share + (ex - hx) * aside
+            cost = np.hypot(gx - cx, gy - cy)
+        else:                                 # around its domain, on the outer side
+            d = np.hypot(gx - hx, (gy - hy) * 1.15)
+            out = math.hypot(hx, hy)
+            side = ((gx - hx) * hx + (gy - hy) * hy) / (np.maximum(d, 1) * max(out, 1))
+            cost = np.abs(d - RING) - 26 * side * min(1, out / 200)
+        for k, (qx, qy, _) in hubs.items():   # never looks like part of a domain it isn't in
+            if k != m["k"] and k not in m["others"]:
+                cost = cost + 130 * np.exp(-(np.hypot(gx - qx, gy - qy) / 95) ** 2)
+        near = np.where(ok, cost, np.inf).argsort()[:ok.sum()]
+        spots[r] = box[:, near], ok[near], cost[near], gx[near], gy[near]
+
+    lines = {}                                # cells each project's connectors run through
+    def trace(r):
+        ink = np.zeros((len(ay) + 1, len(ax) + 1))
+        for k, bulge in [(meta[r]["k"], 1 / 6)] + [(o, 1 / 8) for o in meta[r]["others"]]:
+            px, py = arc_points(*pos[r], *hubs[k][:2], bulge, bend.get((r, k), False))
+            i = np.clip(((py - y0 - EDGE) / STEP).astype(int), 0, len(ay) - 1)
+            j = np.clip(((px - x0 - EDGE) / STEP).astype(int), 0, len(ax) - 1)
+            ink[i + 1, j + 1] = 1
+        lines[r] = ink
+
+    def best_bends(r):
+        """Bend each connector to the side where it crosses fewer names."""
+        others = np.array([b for q, b in boxes.items() if q != r] + taken[2:])
+        for k, bulge in [(meta[r]["k"], 1 / 6)] + [(o, 1 / 8) for o in meta[r]["others"]]:
+            hits = []
+            for f in (False, True):
+                px, py = (p[:, None] for p in arc_points(*pos[r], *hubs[k][:2], bulge, f))
+                hit = (px > others[:, 0]) & (px < others[:, 1]) & (py > others[:, 2]) & (py < others[:, 3])
+                hits.append(hit.any(axis=0).sum() + .01 * (np.hypot(px, py).mean() < math.hypot(*pos[r]) * .8))
+            bend[r, k] = bool(hits[1] < hits[0])
+
+    pos, boxes, bend, paid = {}, {}, {}, {}
+    order = sorted(meta, key=lambda r: (-len(meta[r]["others"]), -len(meta[r]["name"])))
+    for turn in range(rounds):
+        for r in order:
+            boxes.pop(r, None), lines.pop(r, None)
+            ink = sum(lines.values()).cumsum(0).cumsum(1) if lines else None
+            for tried in (NEAREST, None):         # the whole board only when the nearest spots are full
+                box, ok, cost, atx, aty = (v[..., :tried] for v in spots[r])
+                free, price = ok.copy(), cost.copy()
+                for a0, a1, b0, b1 in boxes.values():
+                    sx, sy = np.maximum(a0 - box[1], box[0] - a1), np.maximum(b0 - box[3], box[2] - b1)
+                    free &= (sx > 3) | (sy > 1)
+                    price += 16 * np.exp(-np.maximum(sx, 0) / 12 - np.maximum(sy, 0) / 8)     # some air around each label
+                if free.any():
+                    break
+            if ink is not None:                   # keep names off the connectors
+                i0, i1 = (np.clip(((v - y0 - EDGE) / STEP).astype(int), 0, len(ay)) for v in (box[2], box[3]))
+                j0, j1 = (np.clip(((v - x0 - EDGE) / STEP).astype(int), 0, len(ax)) for v in (box[0] + 14, box[1] - 14))
+                price += 3.5 * np.maximum(ink[i1, j1] - ink[i0, j1] - ink[i1, j0] + ink[i0, j0], 0)
+            assert free.any(), f"no room left for {r}: raise HEIGHT"
+            i = int(np.where(free, price, np.inf).argmin())
+            pos[r], boxes[r], paid[r] = (float(atx[i]), float(aty[i])), tuple(float(v) for v in box[:, i]), float(price[i])
+            best_bends(r)
+            trace(r)
+        rnd.shuffle(order)
+    for r in meta:
+        best_bends(r)
+    pos = {r: pos[r] for r in meta}
+    depth = {r: depth_at(p[1]) for r, p in pos.items()}
+    font = {r: FONT * depth[r] ** GAMMA for r in pos}
+    return (pos, meta, hubs, depth, font, frame, bend), sum(paid.values())
+
+
+def best_layout(tries=3):
+    return min((layout(seed) for seed in range(1, tries + 1)), key=lambda s: s[1])[0]
 
 
 # GitHub's Mermaid measures a node with a label as 152 x 24 and an empty one as 32 x 24, then pads
@@ -214,21 +235,6 @@ def place(x, y, half, frame):
     return rule
 
 
-def fitted_layout():
-    """Spread the board until its viewBox is exactly the README column, so it is drawn 1:1."""
-    sx, sy = 0.30, 0.66
-    avoid = None
-    for _ in range(16):
-        pos, meta, hubs, depth, font = layout(sx, sy, avoid)
-        x0, x1, y0, y1 = extent(pos, meta, hubs, font)
-        settled = avoid is not None and abs(avoid[0] - (x1 - BUTTONS[0])) < 1 and abs(avoid[1] - (y1 - BUTTONS[1])) < 1
-        avoid = (x1 - BUTTONS[0], y1 - BUTTONS[1])
-        if COLUMN - 1.5 <= x1 - x0 <= COLUMN and settled:
-            break
-        sx *= 1 + ((COLUMN - .75 - (x1 - x0)) / COLUMN) * 1.6
-    return pos, meta, hubs, depth, font, (x0, x1, y0, y1)
-
-
 def arc(x, y, tx, ty, flip=False):
     """Connector from a project at (x, y) to a hub at (tx, ty): a tapered arc (rounded top border), rotated into place."""
     L = math.hypot(tx - x, ty - y)
@@ -237,7 +243,7 @@ def arc(x, y, tx, ty, flip=False):
 
 
 def mermaid():
-    pos, meta, hubs, depth, font, (x0, x1, y0, y1) = fitted_layout()
+    pos, meta, hubs, depth, font, (x0, x1, y0, y1), bend = best_layout()
     desc = descriptions()
     repos = list(pos)
     keys = list(CLUSTERS)
@@ -296,18 +302,20 @@ def mermaid():
 
     for i, k in enumerate(keys):
         hx, hy, hk = hubs[k]
-        css.append(f"[id*=t-h{i}-]{{{place(hx, hy, BOX_LABEL, frame)};--c:{CLUSTERS[k][1]};--k:{hk:.2f};--s:{hk ** GAMMA:.2f}}}")
+        css.append(f"[id*=t-h{i}-]{{{place(hx, hy, BOX_LABEL, frame)};--c:{CLUSTERS[k][1]};--k:{hk:.2f};--s:{hk ** GAMMA:.2f};--r:{(90 + 5 * sum(m['k'] == k for m in meta.values())) * hk:.0f}px}}")
+        css.append(f".nodes:has(.m{i}:not(.conn):hover) [id*=t-h{i}-]{{opacity:1!important}}")   # a project lights its domains
         css.append(f".nodes:has([id*=t-h{i}-]:hover) .node:not(.bg,.sky,.corner,.m{i},[id*=t-h{i}-]){{opacity:.1}}")
     for n, r in enumerate(repos):
         x, y = pos[r]
-        hx, hy, _ = hubs[meta[r]["k"]]
+        k = meta[r]["k"]
+        hx, hy, _ = hubs[k]
         css.append(f"[id*=t-p{n}-]{{{place(x, y, BOX_LABEL, frame)};--c:{CLUSTERS[meta[r]['k']][1]};--k:{depth[r]:.2f};--s:{depth[r] ** GAMMA:.2f}}}")
-        css.append(f"[id*=t-p{n}-] div::after{{{arc(x, y, hx, hy, n % 2 == 1)}}}")
+        css.append(f"[id*=t-p{n}-] div::after{{{arc(x, y, hx, hy, bend[r, k])}}}")
     for j, (r, k2) in enumerate(extra):
         x, y = pos[r]
         hx, hy, _ = hubs[k2]
         css.append(f"[id*=t-s{j}-]{{{place(x, y, BOX_EMPTY, frame)};--c:{CLUSTERS[k2][1]}}}")
-        css.append(f"[id*=t-s{j}-] div::after{{{arc(x, y, hx, hy, j % 2 == 0)}}}")
+        css.append(f"[id*=t-s{j}-] div::after{{{arc(x, y, hx, hy, bend[r, k2])}}}")
 
     # captions open toward the inside of the board near its edges
     flips = {"cr": [], "cl": [], "cu": []}
@@ -335,10 +343,10 @@ def mermaid():
 .node rect,.node polygon,.node circle{{fill:none!important;stroke:none!important}}
 .node div::before,.node div::after{{content:counter(x);color:transparent;font-size:0;position:absolute;left:50%;top:50%;pointer-events:none}}
 .bg,.corner,.conn{{pointer-events:none}}
-.corner div::before,.corner div::after,.bg div::after,.sky div::before,.sky div::after,.conn div::before,.hub div::after{{display:none}}
+.corner div::before,.corner div::after,.bg div::after,.sky div::before,.sky div::after,.conn div::before{{display:none}}
 .bg div::before{{width:3000px;height:2400px;margin:-1200px -1500px;background-color:{BG};background-image:radial-gradient(ellipse 22% 26% at 50% 50%,#151c2b,transparent)}}
 .node div::after{{left:50%;top:auto;bottom:50%;height:auto;aspect-ratio:6/1;transform-origin:0 100%;border-top:1.4px solid var(--c);border-radius:50%/100% 100% 0 0;opacity:.62;z-index:-1;transition:opacity .35s {EASE}}}
-.conn div::after{{aspect-ratio:8/1;border-top:1.1px dashed var(--c);opacity:.5}}
+.conn div::after{{aspect-ratio:8/1;border-top:1px dashed var(--c);opacity:.36}}
 {P.replace(',', ' div::before,')} div::before{{width:calc(7px*var(--k));height:calc(7px*var(--k));margin:calc(-3.5px*var(--k));background-color:var(--c);border-radius:50%;box-shadow:0 0 0 2px {BG},0 0 7px var(--c)}}
 .wl div::before,.wr div::before{{width:calc(8px*var(--k));height:calc(8px*var(--k));margin:calc(-4px*var(--k));background-color:{GOLD};border-radius:50%;box-shadow:0 0 0 2px {BG},0 0 0 3px {GOLD},0 0 9px {GOLD}}}
 .node .nodeLabel{{position:absolute;left:50%;top:50%;display:block;font:500 calc({FONT}px*var(--s))/1.25 {FONTS};white-space:nowrap;color:{INK}!important;text-shadow:0 0 4px {BG},0 0 1px {BG};transition:color .25s}}
@@ -361,6 +369,7 @@ background-color:#0d1117f2;padding:7px 10px;border:1px solid #30363d;border-left
 .cu .nodeLabel i{{top:auto;bottom:100%;margin:0 0 5px}}
 {P.replace(',', ':hover .nodeLabel i,')}:hover .nodeLabel i{{opacity:1;transform:none}}
 .hub div::before{{display:block;width:calc(16px*var(--k));height:calc(16px*var(--k));margin:calc(-8px*var(--k));border-radius:50%;background-image:radial-gradient(circle,#fff 0,var(--c) 42%,transparent 72%);box-shadow:0 0 calc(22px*var(--k)) calc(6px*var(--k)) var(--c)}}
+.hub div::after{{top:50%;bottom:auto;width:calc(var(--r)*2.3);height:calc(var(--r)*1.9);aspect-ratio:auto;margin:calc(var(--r)*-.95) calc(var(--r)*-1.15);border:0;border-radius:50%;background-image:radial-gradient(closest-side,var(--c),transparent);opacity:.11}}
 .hub .nodeLabel{{transform:translate(-50%,calc(-50% - {HUB_LIFT}px*var(--k)));font:700 calc({HUB_FONT}px*var(--s))/1 {FONTS};letter-spacing:.1em;text-transform:uppercase;color:#fff!important;text-shadow:0 0 8px var(--c),0 0 2px {BG},0 0 5px {BG}}}
 .hub{{transition:opacity .35s {EASE}}}
 a,a:hover,a *,a:hover *{{text-decoration:none!important}}
@@ -385,7 +394,14 @@ a,a:hover,a *,a:hover *{{text-decoration:none!important}}
     return "%%{init: " + json.dumps(init, separators=(",", ":")) + "}%%\n" + "\n".join(lines) + "\n"
 
 
+def diagram_code(text):
+    """The part of the block Mermaid's size limit applies to: everything but the init directive."""
+    code, n = re.subn(r"^%%\{init: .*\}%%\n", "", text, count=1)
+    assert n == 1, "init directive not found"
+    return code
+
+
 if __name__ == "__main__":
     out = mermaid()
-    print(len(out), "chars", file=sys.stderr)
+    print(len(diagram_code(out)), "chars of diagram code", file=sys.stderr)
     print(out)
