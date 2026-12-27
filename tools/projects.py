@@ -58,6 +58,7 @@ PROJECTS = [
     ("On-the-Line", "On the Line", "agents", [], "2nd place · AWS Agents for Humans"),
     ("Raccord", "Raccord", "agents", ["controls"], "2nd place · Agentic Cinema"),
     ("awesome-phone-call-agents", "Phone-call agents", "agents", [], None),
+    ("readback", "Readback", "agents", [], "3rd place · Fireworks Ultra-fast Buildathon"),
     ("Callibrate", "Callibrate", "agents", ["controls"], None),
     ("Circa", "CIRCA", "agents", ["consumer"], None),
     ("Second-Key", "Second Key", "agents", ["consumer", "chain"], None),
@@ -75,7 +76,7 @@ PROJECTS = [
     ("KEEL", "KEEL", "chain", ["controls"], None),
     ("Legwork", "Legwork", "chain", [], None),
     ("BridgeSafe", "BridgeSafe", "chain", ["controls"], None),
-    ("covered", "Covered", "chain", ["consumer"], None),
+    ("covered", "Covered", "chain", ["consumer"], "Best Use of Bryntum · PayPal AI Hackathon"),
     ("Criee", "Criée", "chain", ["consumer"], None),
     ("BACKSTOP", "BACKSTOP", "chain", ["ml"], None),
 
@@ -88,7 +89,7 @@ PROJECTS = [
 
     ("Hodgkin-s-Razor", "Hodgkin's Razor", "science", ["health", "ml"], "3rd place · AI4S Open Innovation"),
     ("Vitrify", "Vitrify", "science", ["health"], "Honorable mention · Tesseract Hackathon"),
-    ("Mizan", "Mizan", "science", ["ml"], None),
+    ("Mizan", "Mizan", "science", ["ml"], "Shortlisted, 1 of 72 · Global Prize for Innovation in Water"),
     ("goodbias", "Good Bias", "science", ["consumer"], None),
     ("runsafe", "RUNSAFE", "science", ["consumer"], None),
     ("reprise", "REPRISE", "science", [], None),
@@ -103,6 +104,7 @@ PROJECTS = [
 
 # Profile captions that replace a repo's GitHub description in the network (the repos stay untouched).
 CAPTIONS = {
+    "readback": "Opens the files your software forgot: an agent writes a reader and keeps it only when the values match what you can still see.",
     "Gitlab-2026-project": "Erases one customer's data across records, invoices, files and logs, one approved store at a time.",
     "LUMEN-Mobile": "LUMEN on Android: neonatal danger-sign screening on a health worker's phone, on Qwen Cloud when online and an on-device model when not.",
     "FREUID": "Fraud detection on identity-document images for the FREUID Challenge 2026 (IJCAI-ECAI, Microblink Fraud Lab).",

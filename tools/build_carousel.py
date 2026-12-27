@@ -25,6 +25,9 @@ RESULTS = [
     ("Finalist, 1 of 6", None, "IP Value Framework", "European Patent Office CodeFest", "controls"),
     ("2nd place, Pro", None, "Python and C++", "Euro-Information Concours de Code", "systems"),
     ("2nd place", "293 projects", "Lockstep", "NEAR Hackathon · Social Money track", "chain"),
+    ("Best Use of Bryntum", "36k participants", "Covered", "PayPal AI Hackathon", "chain"),
+    ("3rd place", None, "Readback", "Fireworks Ultra-fast Buildathon · Indie, open + closed weights", "agents"),
+    ("Shortlisted, 1 of 72", "3,500+ projects", "Mizan", "Global Prize for Innovation in Water", "science"),
     ("Honorable mention", None, "Vitrify", "Tesseract Hackathon", "science"),
 ]
 W, H = 880, 306
