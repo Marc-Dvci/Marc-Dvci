@@ -44,14 +44,17 @@ def keyframes(n):
     """One card's path round the ring: hold at each slot, then turn to the next.
 
     Neighbours always sit SLOT_DEG apart, so a new result never squeezes the cards together.
-    Only the slots within 90 degrees of the front are visible; a card waiting further back
-    jumps from the far left to the far right while invisible.
+    Only the slots within 90 degrees of the front are visible. The other cards all wait in the
+    first hidden slot on their side, and change side while invisible: with more than 10 results,
+    slots counted further round would come back to the visible side.
     """
     step = 100 / n
     slot = max(SLOT_DEG, 360 / n)                           # fewer than 10 cards: a plain ring
+    hidden = math.ceil(90 / slot)                           # first slot out of sight
     frames = []
     for k in range(n + 1):
         r = (n // 2 - k) % n - n // 2                       # signed slot from the front, negative = left
+        r = max(-hidden, min(hidden, r))
         ang = slot * r
         a = math.radians(ang)
         front = (1 + math.cos(a)) / 2                       # 1 in front, 0 behind
@@ -85,7 +88,7 @@ background-image:radial-gradient(ellipse 45% 60% at 50% 50%,#151c2b,transparent)
 .ring{{position:absolute;transform-style:preserve-3d;transform:translateZ(-{RADIUS}px)}}
 .card{{position:absolute;left:-{CARD_W // 2}px;top:-{CARD_H // 2}px;width:{CARD_W}px;height:{CARD_H}px;border-radius:4px;padding:20px 24px;
 background-color:#0d1117;background-image:radial-gradient(130% 100% at 0% 0%,var(--t),transparent 60%);
-border:1px solid #30363d;box-shadow:0 16px 40px #000c;overflow:hidden;animation:ring {total:.1f}s cubic-bezier(.65,0,.35,1) infinite}}
+border:1px solid #30363d;box-shadow:0 16px 40px #000c;overflow:hidden;backface-visibility:hidden;animation:ring {total:.1f}s cubic-bezier(.65,0,.35,1) infinite}}
 .dom{{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}}
 .dom span{{width:9px;height:9px;border-radius:1px;background-color:var(--c)}}
 .res{{margin-top:16px;font-size:27px;font-weight:700;letter-spacing:-.01em;color:#f0f6fc;line-height:1.15}}

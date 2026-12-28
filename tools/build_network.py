@@ -9,6 +9,8 @@ The board is tilted in perspective, and the projection is computed here: the bro
 draws a flat picture, so text keeps its sharp antialiasing at every zoom level.
 The board is drawn 1:1 for GitHub's 846 px README column.
 Every project is a Mermaid `click` link, so it opens its repo.
+SVG paints nodes in file order and has no z-index, so the descriptions are nodes of their own,
+written last: the one of the hovered project shows in front of everything else.
 
 Rules learnt on github.com:
 - a single quote anywhere in the init JSON makes GitHub drop the whole directive;
@@ -50,6 +52,7 @@ FONT = 13                          # project label size at mid depth, in screen 
 HUB_FONT = 14.5
 HUB_LIFT = 20                      # the domain name sits this far above its glowing core
 GAP = 10                           # space between a project's dot and its label
+CAPTION = 346                      # room a description needs beside its dot: 334 for the box, GAP and a margin
 ZOOM = (.55, 3)                    # Shift + wheel zooms the map between these scales
 CELLS = (16, 12)                   # hover grid that moves the zoom centre to the pointer
 GLIDE = "1.1s cubic-bezier(.22,.61,.36,1)"   # how the view follows the pointer while zoomed
@@ -260,14 +263,21 @@ def mermaid():
     for n, r in enumerate(repos):
         m = meta[r]
         side = "L" if pos[r][0] < hubs[m["k"]][0] else "R"
+        lines.append(f'  p{n}["{m["name"]}"]:::{"w" if m["win"] else "p"}{side.lower()}')
+    for i, k in enumerate(keys):
+        lines.append(f'  h{i}["{CLUSTERS[k][0]}"]:::hub')
+    for n, r in enumerate(repos):                # descriptions, hung on an invisible copy of the name
+        m = meta[r]
+        side = "l" if pos[r][0] < hubs[m["k"]][0] else "r"
         cap = desc.get(r, "")
         if m["win"]:
             cap = f"<b>{m['result']}</b>" + cap
-        lines.append(f'  p{n}["{m["name"]}<i>{cap}</i>"]:::{"w" if m["win"] else "p"}{side.lower()}')
-    for i, k in enumerate(keys):
-        lines.append(f'  h{i}["{CLUSTERS[k][0]}"]:::hub')
+        if cap:
+            lines.append(f'  d{n}["{m["name"]}<i>{cap}</i>"]:::{"v" if m["win"] else "d"}{side}')
+            css.append(f".nodes:has([id*=t-p{n}-]:hover) [id*=t-d{n}-] i{{visibility:visible;opacity:1;transform:none}}")
     ids = ["bg", "sky"] + [f"c{q}" for q in range(4)] + [f"s{j}" for j in range(len(extra))] + \
-          [f"p{n}" for n in range(len(repos))] + [f"h{i}" for i in range(len(keys))]
+          [f"p{n}" for n in range(len(repos))] + [f"h{i}" for i in range(len(keys))] + \
+          [f"d{n}" for n, r in enumerate(repos) if desc.get(r) or meta[r]["win"]]
     for a in range(0, len(ids), 6):              # invisible chains keep Mermaid's own layout compact
         lines.append("  " + " ~~~ ".join(ids[a:a + 6]))
     for n, r in enumerate(repos):
@@ -309,7 +319,7 @@ def mermaid():
         x, y = pos[r]
         k = meta[r]["k"]
         hx, hy, _ = hubs[k]
-        css.append(f"[id*=t-p{n}-]{{{place(x, y, BOX_LABEL, frame)};--c:{CLUSTERS[meta[r]['k']][1]};--k:{depth[r]:.2f};--s:{depth[r] ** GAMMA:.2f}}}")
+        css.append(f"[id*=t-p{n}-],[id*=t-d{n}-]{{{place(x, y, BOX_LABEL, frame)};--c:{CLUSTERS[meta[r]['k']][1]};--k:{depth[r]:.2f};--s:{depth[r] ** GAMMA:.2f}}}")
         css.append(f"[id*=t-p{n}-] div::after{{{arc(x, y, hx, hy, bend[r, k])}}}")
     for j, (r, k2) in enumerate(extra):
         x, y = pos[r]
@@ -320,19 +330,22 @@ def mermaid():
     # captions open toward the inside of the board near its edges
     flips = {"cr": [], "cl": [], "cu": []}
     for n, r in enumerate(repos):
+        if f"d{n}" not in ids:
+            continue
         x, y = pos[r]
         right = x >= hubs[meta[r]["k"]][0]
-        if right and x + 330 > x1:
-            flips["cr"].append(f"p{n}")
-        if not right and x - 330 < x0:
-            flips["cl"].append(f"p{n}")
+        if right and x + CAPTION > x1:
+            flips["cr"].append(f"d{n}")
+        if not right and x - CAPTION < x0:
+            flips["cl"].append(f"d{n}")
         if y + 130 > y1:
-            flips["cu"].append(f"p{n}")
+            flips["cu"].append(f"d{n}")
     for cls, members in flips.items():
         if members:
             lines.append(f"  class {','.join(members)} {cls}")
 
-    P = ".pl,.pr,.wl,.wr"
+    P = ".pl,.pr,.wl,.wr"              # projects; w = with a result
+    D = ".dl,.dr,.vl,.vr"              # their descriptions; v = with a result
     base = f"""
 .edgePaths,.edgeLabels{{display:none}}
 .nodes a{{transform:none!important}}
@@ -351,23 +364,26 @@ def mermaid():
 .wl div::before,.wr div::before{{width:calc(8px*var(--k));height:calc(8px*var(--k));margin:calc(-4px*var(--k));background-color:{GOLD};border-radius:50%;box-shadow:0 0 0 2px {BG},0 0 0 3px {GOLD},0 0 9px {GOLD}}}
 .node .nodeLabel{{position:absolute;left:50%;top:50%;display:block;font:500 calc({FONT}px*var(--s))/1.25 {FONTS};white-space:nowrap;color:{INK}!important;text-shadow:0 0 4px {BG},0 0 1px {BG};transition:color .25s}}
 .node .nodeLabel p{{margin:0;color:inherit!important}}
-.pr .nodeLabel,.wr .nodeLabel{{transform:translate({GAP}px,-50%)}}
-.pl .nodeLabel,.wl .nodeLabel{{transform:translate(calc(-100% - {GAP}px),-50%);text-align:right}}
+.pr .nodeLabel,.wr .nodeLabel,.dr .nodeLabel,.vr .nodeLabel{{transform:translate({GAP}px,-50%)}}
+.pl .nodeLabel,.wl .nodeLabel,.dl .nodeLabel,.vl .nodeLabel{{transform:translate(calc(-100% - {GAP}px),-50%);text-align:right}}
 .wl .nodeLabel,.wr .nodeLabel{{color:#fde68a!important;font-weight:650}}
+{D}{{pointer-events:none}}
+{D.replace(',', ' .nodeLabel,')} .nodeLabel{{visibility:hidden}}
+.vl .nodeLabel,.vr .nodeLabel{{font-weight:650}}
+{D.replace(',', ' div::before,')} div::before,{D.replace(',', ' div::after,')} div::after{{display:none}}
 {P.replace(',', ':hover .nodeLabel,')}:hover .nodeLabel{{color:#fff!important}}
 {P}{{cursor:pointer}}
 {P.replace(',', ':hover div::after,')}:hover div::after{{opacity:.95}}
 .nodes:has({P.replace(',', ':hover,')}:hover) .conn div::after{{opacity:.9}}
-.nodes:has({P.replace(',', ':hover,')}:hover) .node:not(:hover,.bg,.sky,.corner,.hub){{opacity:.28}}
+.nodes:has({P.replace(',', ':hover,')}:hover) .node:not(:hover,.bg,.sky,.corner,.hub,{D}){{opacity:.28}}
 .nodes:has({P.replace(',', ':hover,')}:hover) .hub{{opacity:.35}}
 .nodeLabel i{{display:block;position:absolute;top:100%;left:0;margin-top:5px;width:max-content;max-width:310px;white-space:normal;text-align:left;font:400 13px/1.45 {FONTS};font-style:normal;color:#c9d1d9;
-background-color:#0d1117f2;padding:7px 10px;border:1px solid #30363d;border-left:3px solid var(--c);border-radius:5px;text-shadow:none;opacity:0;transform:translateY(-3px);transition:opacity .2s,transform .2s {EASE};pointer-events:none}}
+background-color:#0d1117;padding:7px 10px;border:1px solid #30363d;border-left:3px solid var(--c);border-radius:5px;text-shadow:none;opacity:0;transform:translateY(-3px);transition:opacity .2s,transform .2s {EASE},visibility .2s;pointer-events:none}}
 .nodeLabel i b{{display:block;margin-bottom:3px;font-weight:650;color:{GOLD}}}
-.pl .nodeLabel i,.wl .nodeLabel i{{left:auto;right:0}}
+.dl .nodeLabel i,.vl .nodeLabel i{{left:auto;right:0}}
 .cr .nodeLabel i{{left:auto!important;right:0}}
 .cl .nodeLabel i{{right:auto!important;left:0}}
 .cu .nodeLabel i{{top:auto;bottom:100%;margin:0 0 5px}}
-{P.replace(',', ':hover .nodeLabel i,')}:hover .nodeLabel i{{opacity:1;transform:none}}
 .hub div::before{{display:block;width:calc(16px*var(--k));height:calc(16px*var(--k));margin:calc(-8px*var(--k));border-radius:50%;background-image:radial-gradient(circle,#fff 0,var(--c) 42%,transparent 72%);box-shadow:0 0 calc(22px*var(--k)) calc(6px*var(--k)) var(--c)}}
 .hub div::after{{top:50%;bottom:auto;width:calc(var(--r)*2.3);height:calc(var(--r)*1.9);aspect-ratio:auto;margin:calc(var(--r)*-.95) calc(var(--r)*-1.15);border:0;border-radius:50%;background-image:radial-gradient(closest-side,var(--c),transparent);opacity:.11}}
 .hub .nodeLabel{{transform:translate(-50%,calc(-50% - {HUB_LIFT}px*var(--k)));font:700 calc({HUB_FONT}px*var(--s))/1 {FONTS};letter-spacing:.1em;text-transform:uppercase;color:#fff!important;text-shadow:0 0 8px var(--c),0 0 2px {BG},0 0 5px {BG}}}
