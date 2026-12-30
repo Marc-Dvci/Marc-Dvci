@@ -23,6 +23,11 @@ Rules learnt on github.com:
   empty space under the drawing, and its zoom buttons then zoom toward that space;
 - Mermaid's 50,000-character limit is applied after the init directive is removed, so the CSS is
   free: only the diagram code counts (see diagram_code), about 240 characters a project;
+- WebKit (Safari, every iPhone browser) keeps an SVG transform attribute under `transform:none`, so
+  Mermaid's own positions are cancelled with translate(0);
+- WebKit also paints positioned HTML inside a foreignObject from the svg's top left corner and ignores
+  every SVG transform above it, so each node carries its place on the board (--x, --y) and the
+  @supports (hanging-punctuation:first) block, which only WebKit reads, moves, dims (--o) and zooms the HTML itself;
 - labels measure 0x0, so Mermaid writes width="0" height="0" on every foreignObject, and
   Firefox draws nothing for a zero-size foreignObject: CSS gives each one 1px.
 """
@@ -64,6 +69,12 @@ GOLD = "#fcd34d"
 EASE = "cubic-bezier(.16,1,.3,1)"
 FONTS = "Segoe UI Variable Text,Segoe UI,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif"
 DESC_FILE = Path(__file__).parent / "descriptions.json"
+# clips shown under a project's description, fetched from this repo on the first hover: repo -> assets/clips/<name>.webp
+CLIPS = {"Mantel": "mantel", "FieldScreen_AI": "fieldscreen", "Footlight": "footlight", "Hodgkin-s-Razor": "hodgkin",
+         "On-the-Line": "ontheline", "Raccord": "raccord", "orbite-orbitsight": "orbite", "lockstep": "lockstep",
+         "covered": "covered", "LUMEN": "lumen", "readback": "readback", "Mizan": "mizan", "Vitrify": "vitrify"}
+CLIP_URL = "https://raw.githubusercontent.com/Marc-Dvci/Marc-Dvci/main/assets/clips/"
+CLIP_H = 172                       # height a clip adds to its description
 
 
 def descriptions():
@@ -232,7 +243,7 @@ def inside(x, y, half, frame):
 def place(x, y, half, frame):
     """CSS for a node drawn at (x, y): its box sits inside the frame, its drawing at (x, y)."""
     dx, dy = inside(x, y, half, frame)
-    rule = f"transform:translate({x + dx:.0f}px,{y + dy:.0f}px)"
+    rule = f"transform:translate({x + dx:.0f}px,{y + dy:.0f}px);--x:{x - frame[0]:.0f}px;--y:{y - frame[2]:.0f}px"
     if dx or dy:
         rule += f";--ox:{-dx:.0f}px;--oy:{-dy:.0f}px"
     return rule
@@ -275,6 +286,10 @@ def mermaid():
         if cap:
             lines.append(f'  d{n}["{m["name"]}<i>{cap}</i>"]:::{"v" if m["win"] else "d"}{side}')
             css.append(f".nodes:has([id*=t-p{n}-]:hover) [id*=t-d{n}-] i{{visibility:visible;opacity:1;transform:none}}")
+    for n, r in enumerate(repos):
+        if r in CLIPS:                           # the address sits in the hover rule, so nothing loads before
+            css.append(f"[id*=t-d{n}-] i::after{{content:counter(x);display:block;font-size:0;width:288px;height:162px;margin:9px 0 3px;border-radius:3px;background-color:{BG};background-size:cover}}")
+            css.append(f".nodes:has([id*=t-p{n}-]:hover) [id*=t-d{n}-] i::after{{background-image:url({CLIP_URL}{CLIPS[r]}.webp)}}")
     ids = ["bg", "sky"] + [f"c{q}" for q in range(4)] + [f"s{j}" for j in range(len(extra))] + \
           [f"p{n}" for n in range(len(repos))] + [f"h{i}" for i in range(len(keys))] + \
           [f"d{n}" for n, r in enumerate(repos) if desc.get(r) or meta[r]["win"]]
@@ -294,7 +309,7 @@ def mermaid():
         owners.setdefault(repos.index(r), []).append(f"s{j}")
     for n, sj in owners.items():
         lines.append(f"  class {','.join(sj)} o{n}")
-        css.append(f".nodes:has([id*=t-p{n}-]:hover) .o{n}{{opacity:1!important}}")
+        css.append(f".nodes:has([id*=t-p{n}-]:hover) .o{n}{{opacity:1!important;--o:1!important}}")
 
     # board extent: invisible corners, inset by GitHub's padding, so the viewBox is the board itself
     frame = (x0, x1, y0, y1)
@@ -302,7 +317,7 @@ def mermaid():
     for q, (cx, cy) in enumerate([(x0 + ix, y0 + iy), (x1 - ix, y0 + iy), (x0 + ix, y1 - iy), (x1 - ix, y1 - iy)]):
         css.append(f"[id*=t-c{q}-]{{transform:translate({cx:.0f}px,{cy:.0f}px)}}")
     cx, cy, W, H = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
-    css.append(f"[id*=t-bg-],[id*=t-sky-]{{transform:translate({cx:.0f}px,{cy:.0f}px)}}")
+    css.append(f"[id*=t-bg-],[id*=t-sky-]{{transform:translate({cx:.0f}px,{cy:.0f}px);--x:{W / 2:.0f}px;--y:{H / 2:.0f}px}}")
     # zoom centre: the hovered cell, mapped so the edge cells zoom on the edges of the board
     C, R = CELLS
     for i in range(C):
@@ -313,8 +328,8 @@ def mermaid():
     for i, k in enumerate(keys):
         hx, hy, hk = hubs[k]
         css.append(f"[id*=t-h{i}-]{{{place(hx, hy, BOX_LABEL, frame)};--c:{CLUSTERS[k][1]};--k:{hk:.2f};--s:{hk ** GAMMA:.2f};--r:{(90 + 5 * sum(m['k'] == k for m in meta.values())) * hk:.0f}px}}")
-        css.append(f".nodes:has(.m{i}:not(.conn):hover) [id*=t-h{i}-]{{opacity:1!important}}")   # a project lights its domains
-        css.append(f".nodes:has([id*=t-h{i}-]:hover) .node:not(.bg,.sky,.corner,.m{i},[id*=t-h{i}-]){{opacity:.1}}")
+        css.append(f".nodes:has(.m{i}:not(.conn):hover) [id*=t-h{i}-]{{opacity:1!important;--o:1!important}}")   # a project lights its domains
+        css.append(f".nodes:has([id*=t-h{i}-]:hover) .node:not(.bg,.sky,.corner,.m{i},[id*=t-h{i}-]){{opacity:.1;--o:.1}}")
     for n, r in enumerate(repos):
         x, y = pos[r]
         k = meta[r]["k"]
@@ -338,7 +353,7 @@ def mermaid():
             flips["cr"].append(f"d{n}")
         if not right and x - CAPTION < x0:
             flips["cl"].append(f"d{n}")
-        if y + 130 > y1:
+        if y + 130 + (CLIP_H if r in CLIPS else 0) > y1:
             flips["cu"].append(f"d{n}")
     for cls, members in flips.items():
         if members:
@@ -348,7 +363,7 @@ def mermaid():
     D = ".dl,.dr,.vl,.vr"              # their descriptions; v = with a result
     base = f"""
 .edgePaths,.edgeLabels{{display:none}}
-.nodes a{{transform:none!important}}
+.nodes a{{transform:translate(0)!important}}
 .nodes{{animation:intro 1.4s {EASE} backwards}}
 @keyframes intro{{from{{opacity:0;filter:blur(6px)}}to{{opacity:1;filter:blur(0)}}}}
 .node foreignObject{{overflow:visible;width:1px;height:1px}}
@@ -375,8 +390,8 @@ def mermaid():
 {P}{{cursor:pointer}}
 {P.replace(',', ':hover div::after,')}:hover div::after{{opacity:.95}}
 .nodes:has({P.replace(',', ':hover,')}:hover) .conn div::after{{opacity:.9}}
-.nodes:has({P.replace(',', ':hover,')}:hover) .node:not(:hover,.bg,.sky,.corner,.hub,{D}){{opacity:.28}}
-.nodes:has({P.replace(',', ':hover,')}:hover) .hub{{opacity:.35}}
+.nodes:has({P.replace(',', ':hover,')}:hover) .node:not(:hover,.bg,.sky,.corner,.hub,{D}){{opacity:.28;--o:.28}}
+.nodes:has({P.replace(',', ':hover,')}:hover) .hub{{opacity:.35;--o:.35}}
 .nodeLabel i{{display:block;position:absolute;top:100%;left:0;margin-top:5px;width:max-content;max-width:310px;white-space:normal;text-align:left;font:400 13px/1.45 {FONTS};font-style:normal;color:#c9d1d9;
 background-color:#0d1117;padding:7px 10px;border:1px solid #30363d;border-left:3px solid var(--c);border-radius:5px;text-shadow:none;opacity:0;transform:translateY(-3px);transition:opacity .2s,transform .2s {EASE},visibility .2s;pointer-events:none}}
 .nodeLabel i b{{display:block;margin-bottom:3px;font-weight:650;color:{GOLD}}}
@@ -402,6 +417,14 @@ a,a:hover,a *,a:hover *{{text-decoration:none!important}}
 .sky hr{{flex:none;width:{W:.0f}px;height:{H:.0f}px;margin:0 {W:.0f}px 0 {2 * W:.0f}px;border:0;padding:0}}
 .sky .nodeLabel hr~p{{display:none}}
 .sky em{{display:block}}
+@supports (hanging-punctuation:first){{
+.nodes{{--f:min(1,tan(atan2(100vw,{W:.0f}px)))}}
+.node foreignObject div{{translate:none;transform-origin:calc(var(--zx,{cx:.0f}px) + {-x0:.0f}px) calc(var(--zy,{cy:.0f}px) + {-y0:.0f}px);transform:translate(calc((var(--x) - 50%)*var(--f)),calc(var(--y)*var(--f))) scale(var(--f));opacity:var(--o,1);transition:opacity .35s {EASE},transform-origin 1ms 99999s}}
+.nodes:has(em:hover) .node foreignObject div{{transition:opacity .35s {EASE},transform-origin {GLIDE}}}
+.node:not(.bg,.sky) foreignObject div{{animation:z 1e9s linear both;animation-timeline:--z}}
+.sky foreignObject div{{position:relative!important;left:0;top:0}}
+@media (max-width:{W - 1:.0f}px){{.node:not(.bg) foreignObject div,.bg foreignObject div{{transform-origin:0 0!important;animation:none!important}}}}
+}}
 """
     theme_css = (base + "\n".join(css)).replace("\n", " ")
     assert "'" not in theme_css and '"' not in theme_css, "a quote makes GitHub drop the whole init directive"
